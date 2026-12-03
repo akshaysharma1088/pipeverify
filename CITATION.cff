@@ -4,8 +4,8 @@ title: "pipeverify: verify that pipeline changes leave data correct"
 authors:
   - family-names: Sharma
     given-names: Akshay
-version: 0.2.2
-date-released: 2026-10-23
+version: 0.4.0
+date-released: 2026-12-03
 doi: 10.5281/zenodo.23542277
 license: Apache-2.0
 repository-code: "https://github.com/akshaysharma1088/pipeverify"

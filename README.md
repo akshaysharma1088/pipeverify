@@ -260,7 +260,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       # ... build the "after" snapshots for this PR here (for example: dbt build --target ci) ...
-      - uses: akshaysharma1088/pipeverify@v0.3.1
+      - uses: akshaysharma1088/pipeverify@v0.4.0
         with:
           config: pipeverify.yml
           fail-on: block      # or review, or never
@@ -318,7 +318,7 @@ docker run --rm -i ghcr.io/akshaysharma1088/pipeverify:latest
 
 Runs pipeverify as the same MCP server over stdio, for hosts that run tools in a container rather
 than a local Python environment. Pin a version instead of `latest` with
-`ghcr.io/akshaysharma1088/pipeverify:v0.3.3`, and so on for any tagged release.
+`ghcr.io/akshaysharma1088/pipeverify:v0.4.0`, and so on for any tagged release.
 
 ## Python API
 
