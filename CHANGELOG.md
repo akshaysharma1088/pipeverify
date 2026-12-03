@@ -3,6 +3,7 @@
 ## 0.4.0 (2026-12-03)
 
 - `--junit-out PATH` on `compare` and `run` writes a JUnit XML report, so GitLab CI, Jenkins, Azure DevOps and CircleCI can show findings in their test views. One suite per table; BLOCK findings are failures and REVIEW findings are skipped. Contributed by @Rainyyyyyyy111 (#24).
+- Project links on PyPI corrected: Repository and Issues point to pipeverify again. They had pointed to DataRanger since 0.3.2. DataRanger is now listed as a related project.
 - The release workflow uses newer versions of the Docker login, Docker build and cosign actions. No change to what is published.
 
 ## 0.3.4 (2026-11-20)
