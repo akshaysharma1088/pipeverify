@@ -193,18 +193,8 @@ Exit code is `1` when the verdict reaches `--fail-on` (default `block`), otherwi
 
 ## GitLab CI
 
-[`examples/gitlab/.gitlab-ci.yml`](examples/gitlab/.gitlab-ci.yml) runs pipeverify against all five
-retail demo scenarios and publishes one JUnit report per scenario. To try it, put the repository in a
-GitLab project, copy this file to the project root as `.gitlab-ci.yml`, and push the change. The
-pipeline installs the development dependencies, regenerates the demo data, and runs each scenario.
-The intentionally harmful scenarios return a nonzero result at the default `block` threshold, so the
-job can fail while still publishing its JUnit reports. GitLab shows the reports in the pipeline's
-Tests tab; `artifacts:paths` also makes the XML files downloadable.
-
-The example's command and all five retail configurations are exercised locally by
-`tests/test_gitlab_example.py`, which invokes each command through the Click CLI. I have not run a
-GitLab-hosted pipeline for this example; use [GitLab CI Lint](https://docs.gitlab.com/ci/yaml/lint/)
-to validate it in your project before the first push.
+The example in [`examples/gitlab/`](examples/gitlab/README.md) runs pipeverify against the retail demo
+and publishes JUnit reports in GitLab CI.
 
 ## What it checks
 
