@@ -1,13 +1,12 @@
 import subprocess
 import sys
-from openpyxl import Workbook
-
-import pandas as pd
-import pytest
-
-import pipeverify
 
 import duckdb
+import pandas as pd
+import pytest
+from openpyxl import Workbook
+
+import pipeverify
 from pipeverify.sources import Source, SourceError, load
 
 
@@ -95,3 +94,9 @@ def test_excel_source(tmp_path):
     rows = con.execute("SELECT * FROM test_data").fetchall()
     assert rows == [("1", 10.0)]
 
+def test_unsupported_file_type_mentions_xlsx(tmp_path):
+    p = tmp_path / "notes.txt"
+    p.write_text("hello")
+    con = duckdb.connect()
+    with pytest.raises(SourceError, match="xlsx"):
+        load(con, Source(kind="file", path=str(p)), "t")
