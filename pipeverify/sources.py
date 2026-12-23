@@ -1,4 +1,4 @@
-"""Load a table snapshot from a file, a DuckDB database, Snowflake, a dbt model, any SQL database or a DataFrame.
+"""Load a table snapshot from a file, a DuckDB or SQLite database, Snowflake, a dbt model, any SQL database or a DataFrame.
 
 Every source ends up as a table inside one DuckDB connection, where the checks run.
 """
@@ -30,7 +30,7 @@ class SourceError(ValueError):
 class Source:
     """A normalized description of where a table snapshot lives."""
 
-    kind: str  # file | duckdb | sql | snowflake | dataframe
+    kind: str  # file | duckdb | sqlite | sql | snowflake | dataframe
     path: str | None = None
     table: str | None = None
     query: str | None = None
@@ -44,8 +44,8 @@ class Source:
             return self.label
         if self.kind == "file":
             return self.path or ""
-        if self.kind == "duckdb":
-            return f"duckdb:{self.path}:{self.table or 'query'}"
+        if self.kind in {"duckdb", "sqlite"}:
+            return f"{self.kind}:{self.path}:{self.table or 'query'}"
         if self.kind == "snowflake":
             return f"snowflake:{self.table or 'query'}"
         if self.kind == "sql":
@@ -70,25 +70,34 @@ def parse_source(spec: Any, base_dir: str = ".") -> Source:
       data/orders.parquet               a file (csv, parquet, json)
       duckdb:warehouse.db:gold.orders   a table in a DuckDB file
       duckdb:warehouse.db:SELECT ...    a query against a DuckDB file
+      sqlite:app.db:orders             a table or query in a SQLite file
       snowflake:ANALYTICS.GOLD.ORDERS   a Snowflake table (or snowflake:SELECT ...)
       dbt:fct_orders                    the table behind a dbt model in the current folder's project
     Mapping forms (config file):
-      {path: ...} | {duckdb: ..., table|query: ...} | {url: ..., table|query: ...}
+      {path: ...} | {duckdb: ..., table|query: ...} | {sqlite: ..., table|query: ...}
+      {url: ..., table|query: ...}
       {snowflake: <table or query>, connection: <name>, where: <filter>}
       {dbt: <model>, target: <name>, manifest: <path>, project_dir: <path>, profiles_dir: <path>, where: <filter>}
     """
     if hasattr(spec, "columns") and hasattr(spec, "dtypes"):
         return Source(kind="dataframe", frame=spec)
     if isinstance(spec, str):
-        if spec.startswith("duckdb:"):
-            parts = spec.split(":", 2)
-            if len(parts) != 3:
-                raise SourceError("DuckDB sources look like duckdb:<file.db>:<table or query>")
-            _, path, target = parts
-            path = _resolve(path, base_dir)
+        if spec.startswith(("duckdb:", "sqlite:")):
+            kind, rest = spec.split(":", 1)
+            drive, path_and_target = os.path.splitdrive(rest)
+            if drive and path_and_target.startswith(("\\", "/")):
+                rest = path_and_target
+            else:
+                drive = ""
+            parts = rest.split(":", 1)
+            if len(parts) != 2:
+                label = "SQLite" if kind == "sqlite" else "DuckDB"
+                raise SourceError(f"{label} sources look like {kind}:<file.db>:<table or query>")
+            path, target = parts
+            path = _resolve(drive + path, base_dir)
             if target.strip().lower().startswith(("select", "with")):
-                return Source(kind="duckdb", path=path, query=target)
-            return Source(kind="duckdb", path=path, table=target)
+                return Source(kind=kind, path=path, query=target)
+            return Source(kind=kind, path=path, table=target)
         if spec.startswith("snowflake:"):
             return _snowflake_source({"snowflake": spec.split(":", 1)[1]})
         if spec.startswith("dbt:"):
@@ -97,9 +106,10 @@ def parse_source(spec: Any, base_dir: str = ".") -> Source:
     if isinstance(spec, Mapping):
         if "path" in spec:
             return Source(kind="file", path=_resolve(str(spec["path"]), base_dir))
-        if "duckdb" in spec:
-            return Source(kind="duckdb", path=_resolve(str(spec["duckdb"]), base_dir),
-                          table=spec.get("table"), query=spec.get("query"))
+        for kind in ("duckdb", "sqlite"):
+            if kind in spec:
+                return Source(kind=kind, path=_resolve(str(spec[kind]), base_dir),
+                              table=spec.get("table"), query=spec.get("query"))
         if "url" in spec:
             url = os.path.expandvars(str(spec["url"]))
             return Source(kind="sql", url=url, table=spec.get("table"), query=spec.get("query"))
@@ -189,13 +199,17 @@ def load(con: duckdb.DuckDBPyConnection, source: Source, name: str) -> None:
                 ) from e
         con.execute(f'CREATE OR REPLACE TABLE "{name}" AS SELECT * FROM {reader}(?)', [path])
         return
-    if source.kind == "duckdb":
+    if source.kind in {"duckdb", "sqlite"}:
+        label = "SQLite" if source.kind == "sqlite" else "DuckDB"
         if not source.path or not os.path.exists(source.path):
-            raise SourceError(f"DuckDB file not found: {source.path}")
+            raise SourceError(f"{label} file not found: {source.path}")
         alias = f"src_{name}"
         lit = source.path.replace("'", "''")
-        con.execute(f"ATTACH '{lit}' AS {alias} (READ_ONLY)")
+        options = "TYPE SQLITE, READ_ONLY" if source.kind == "sqlite" else "READ_ONLY"
+        attached = False
         try:
+            con.execute(f"ATTACH '{lit}' AS {alias} ({options})")
+            attached = True
             if source.query:
                 con.execute(f"USE {alias}")
                 try:
@@ -205,9 +219,14 @@ def load(con: duckdb.DuckDBPyConnection, source: Source, name: str) -> None:
             elif source.table:
                 con.execute(f'CREATE OR REPLACE TABLE "{name}" AS SELECT * FROM {alias}.{source.table}')
             else:
-                raise SourceError("A DuckDB source needs a table or a query")
+                raise SourceError(f"A {label} source needs a table or a query")
+        except duckdb.Error as exc:
+            if source.kind == "sqlite":
+                raise SourceError(f"Could not read SQLite source {source.describe()}: {exc}") from exc
+            raise
         finally:
-            con.execute(f"DETACH {alias}")
+            if attached:
+                con.execute(f"DETACH {alias}")
         return
     if source.kind == "sql":
         try:
