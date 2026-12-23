@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add a GitLab CI example that publishes JUnit reports for the retail demo scenarios. (#44)
+
 ## 0.4.0 (2026-12-03)
 
 - `--junit-out PATH` on `compare` and `run` writes a JUnit XML report, so GitLab CI, Jenkins, Azure DevOps and CircleCI can show findings in their test views. One suite per table; BLOCK findings are failures and REVIEW findings are skipped. Contributed by @Rainyyyyyyy111 (#24).
