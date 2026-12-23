@@ -191,6 +191,11 @@ The JUnit report has one test suite per table. A BLOCK finding is a failure, a R
 
 Exit code is `1` when the verdict reaches `--fail-on` (default `block`), otherwise `0`.
 
+## GitLab CI
+
+The example in [`examples/gitlab/`](examples/gitlab/README.md) runs pipeverify against the retail demo
+and publishes JUnit reports in GitLab CI.
+
 ## What it checks
 
 | Check | Catches | Default |
