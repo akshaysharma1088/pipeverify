@@ -174,7 +174,7 @@ def load(con: duckdb.DuckDBPyConnection, source: Source, name: str) -> None:
         if reader is None:
             raise SourceError(
                 f"Unsupported file type '{ext}{compression}'. "
-                "Use csv, parquet or json, optionally compressed with .gz or .zst.")
+                "Use csv, parquet, json or xlsx (csv and json can be compressed with .gz or .zst).")
         if compression and reader == "read_parquet":
             raise SourceError(
                 f"Compressed Parquet ('{ext}{compression}') is not supported. Parquet is already "
