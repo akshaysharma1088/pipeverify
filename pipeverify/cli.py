@@ -1,13 +1,14 @@
 """Command line interface: pipeverify compare | run | init | mcp."""
 from __future__ import annotations
 
+import math
 import os
 import sys
 
 import click
 
 from . import __version__
-from .checks import RANK
+from .checks import RANK, Thresholds
 from .core import RunResult, run_config, verify
 from .report import to_json, to_junit, to_markdown, to_text
 
@@ -99,6 +100,30 @@ def main() -> None:
     """Verify that a pipeline change left the data right, not just the job green."""
 
 
+def _parse_thresholds(ctx, param, values):
+    known = Thresholds.__dataclass_fields__
+    valid = ", ".join(sorted(known))
+    overrides = {}
+    for value in values:
+        name, separator, number = value.partition("=")
+        if not separator or name not in known:
+            raise click.BadParameter(
+                f"Expected a valid threshold name=value; got {value!r}. Valid names: {valid}",
+                ctx=ctx, param=param,
+            )
+        try:
+            parsed = float(number)
+        except ValueError:
+            parsed = None
+        if parsed is None or not math.isfinite(parsed):
+            raise click.BadParameter(
+                f"Threshold {name!r} requires a finite number; got {number!r}. Valid names: {valid}",
+                ctx=ctx, param=param,
+            )
+        overrides[name] = parsed
+    return overrides
+
+
 @main.command()
 @click.argument("before")
 @click.argument("after")
@@ -112,9 +137,11 @@ def main() -> None:
 @click.option("--ignore", "-i", multiple=True, help="Column to skip, such as a load timestamp. Repeatable.")
 @click.option("--expect-row-change", is_flag=True, help="Rows are expected to be added or removed.")
 @click.option("--name", default=None, help="Name to show for the table.")
+@click.option("--threshold", "thresholds", multiple=True, callback=_parse_thresholds, metavar="NAME=VALUE",
+              help="Override a threshold with a number. Repeatable; the last value for a name wins.")
 @with_output_options
 def compare(before, after, source_data, source_key, source_columns, source_where,
-            key, expect_change, ignore, expect_row_change, name,
+            key, expect_change, ignore, expect_row_change, name, thresholds,
             fmt, output, summary, fail_on, explain, show_info, json_out, markdown_out, max_examples, junit_out):
     """Compare one table BEFORE and AFTER a change.
 
@@ -136,7 +163,7 @@ def compare(before, after, source_data, source_key, source_columns, source_where
     try:
         res = verify(None if before == "-" else before, after, name=name or os.path.basename(str(after)), key=key,
                      expect_change=list(expect_change), ignore=list(ignore),
-                     expect_row_change=expect_row_change, source=source)
+                     expect_row_change=expect_row_change, thresholds=thresholds, source=source)
     except Exception as exc:
         raise click.ClickException(str(exc)) from None
     result = RunResult(tables=[res], seconds=time.perf_counter() - start)
