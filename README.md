@@ -189,9 +189,14 @@ tables:
 pipeverify run                     # uses ./pipeverify.yml
 pipeverify run --fail-on review    # stricter: fail CI on REVIEW too
 pipeverify run --format markdown -o report.md
+pipeverify run --html-out report.html   # share a single file with no external assets
 pipeverify run --json-out report.json
 pipeverify run --junit-out report.xml   # for GitLab CI, Jenkins, Azure DevOps, CircleCI
 ```
+
+`--html-out PATH` works on both `compare` and `run`, alongside other output options.
+The standalone HTML report includes every table verdict, findings, statistics and any explanation,
+with table names, column names and values escaped as plain text.
 
 The JUnit report has one test suite per table. A BLOCK finding is a failure, a REVIEW finding is marked skipped, and a table that passes gets one passing case.
 

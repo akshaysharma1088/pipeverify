@@ -10,7 +10,7 @@ import click
 from . import __version__
 from .checks import RANK, Thresholds
 from .core import RunResult, run_config, verify
-from .report import to_json, to_junit, to_markdown, to_text
+from .report import to_html, to_json, to_junit, to_markdown, to_text
 
 SAMPLE_CONFIG = """\
 # pipeverify config: one entry per table you want to check after a change.
@@ -31,8 +31,9 @@ tables:
 
 def _emit(result: RunResult, fmt: str, output: str | None, summary: str | None, show_info: bool,
           json_out: str | None = None, markdown_out: str | None = None, max_examples: int = 1,
-          *, junit_out: str | None = None) -> None:
-    for path, render in ((json_out, to_json), (markdown_out, to_markdown), (junit_out, to_junit)):
+          *, junit_out: str | None = None, html_out: str | None = None) -> None:
+    for path, render in ((json_out, to_json), (markdown_out, to_markdown), (junit_out, to_junit),
+                         (html_out, to_html)):
         if path:
             with open(path, "w", encoding="utf-8") as fh:
                 body = render(result)
@@ -82,6 +83,7 @@ output_options = [
     click.option("--show-info", is_flag=True, help="Also print informational findings."),
     click.option("--json-out", type=click.Path(dir_okay=False), help="Also write a JSON report here."),
     click.option("--markdown-out", type=click.Path(dir_okay=False), help="Also write a Markdown report here."),
+    click.option("--html-out", type=click.Path(dir_okay=False), help="Also write a standalone HTML report here."),
     click.option("--junit-out", type=click.Path(dir_okay=False), help="Also write a JUnit XML report here."),
     click.option("--max-examples", type=int, default=1, show_default=True,
                  help="Example rows to show per finding."),
@@ -142,7 +144,7 @@ def _parse_thresholds(ctx, param, values):
 @with_output_options
 def compare(before, after, source_data, source_key, source_columns, source_where,
             key, expect_change, ignore, expect_row_change, name, thresholds,
-            fmt, output, summary, fail_on, explain, show_info, json_out, markdown_out, max_examples, junit_out):
+            fmt, output, summary, fail_on, explain, show_info, json_out, markdown_out, max_examples, junit_out, html_out):
     """Compare one table BEFORE and AFTER a change.
 
     Use - as BEFORE to run only the source checks.
@@ -168,7 +170,7 @@ def compare(before, after, source_data, source_key, source_columns, source_where
         raise click.ClickException(str(exc)) from None
     result = RunResult(tables=[res], seconds=time.perf_counter() - start)
     _maybe_explain(result, explain)
-    _emit(result, fmt, output, summary, show_info, json_out, markdown_out, max_examples, junit_out=junit_out)
+    _emit(result, fmt, output, summary, show_info, json_out, markdown_out, max_examples, junit_out=junit_out, html_out=html_out)
     _exit(result, fail_on)
 
 
@@ -178,7 +180,7 @@ def compare(before, after, source_data, source_key, source_columns, source_where
 @click.option("--table", "-t", multiple=True, help="Only check these table names. Repeatable.")
 @with_output_options
 def run(config, table, fmt, output, summary, fail_on, explain, show_info,
-        json_out, markdown_out, max_examples, junit_out):
+        json_out, markdown_out, max_examples, junit_out, html_out):
     """Check every table listed in a config file."""
     try:
         result = run_config(config, only=list(table) or None)
@@ -187,7 +189,7 @@ def run(config, table, fmt, output, summary, fail_on, explain, show_info,
     if not result.tables:
         raise click.ClickException("No tables matched")
     _maybe_explain(result, explain)
-    _emit(result, fmt, output, summary, show_info, json_out, markdown_out, max_examples, junit_out=junit_out)
+    _emit(result, fmt, output, summary, show_info, json_out, markdown_out, max_examples, junit_out=junit_out, html_out=html_out)
     _exit(result, fail_on)
 
 

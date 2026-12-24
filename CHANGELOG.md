@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add `--html-out PATH` on `compare` and `run` for a self-contained, HTML-escaped report (#46).
+
 - Add repeatable `compare --threshold name=value` overrides with valid-name and numeric validation (#42).
 
 - Read SQLite tables or queries with `sqlite:<file>:<table or query>` and `{sqlite: ..., table|query: ...}` sources, using read-only attachments (#41).
