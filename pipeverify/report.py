@@ -1,10 +1,11 @@
-"""Render results for a terminal, a pull request comment (Markdown), JSON or JUnit XML."""
+"""Render results for a terminal, Markdown, HTML, JSON or JUnit XML."""
 from __future__ import annotations
 
 import json
 import os
 import re
 import sys
+from html import escape
 from xml.etree import ElementTree as ET
 
 from .core import RunResult
@@ -85,6 +86,55 @@ def to_markdown(result: RunResult) -> str:
     if result.explanation:
         out += ["", "### Explanation", "", result.explanation]
     out += ["", f"<sub>Checked in {result.seconds:.2f}s by pipeverify. Verdicts compare data, not job status.</sub>"]
+    return "\n".join(out) + "\n"
+
+
+def to_html(result: RunResult) -> str:
+    """Render a standalone report, treating all report data as plain text."""
+    def text(value) -> str:
+        return escape(str(value), quote=True)
+
+    out = ["<!doctype html>", '<html lang="en"><head><meta charset="utf-8">',
+           '<meta name="viewport" content="width=device-width, initial-scale=1">',
+           "<title>pipeverify report</title><style>",
+           "body{font-family:system-ui,sans-serif;max-width:70rem;margin:2rem auto;padding:0 1rem;"
+           "color:#17212b;background:#fff;line-height:1.5}"
+           "section{border:1px solid #bbb;border-radius:.3rem;padding:1rem;margin:1rem 0}"
+           "pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f7;padding:.75rem}"
+           "h1,h2,h3,p,li{overflow-wrap:anywhere}dt{font-weight:bold}dd{margin-bottom:.5rem}",
+           "</style></head><body><main>",
+           f"<h1>pipeverify: {text(LABEL[result.verdict])}</h1>",
+           f"<p>{text(_headline(result))}</p>"]
+    for table in result.tables:
+        out += ["<section>", f"<h2>{text(table.name)} — {text(LABEL[table.verdict])}</h2>",
+                "<dl>", f"<dt>Before</dt><dd>{text(table.before)}</dd>",
+                f"<dt>After</dt><dd>{text(table.after)}</dd>", "</dl>"]
+        if table.error:
+            out.append(f"<p><strong>Error:</strong> {text(table.error)}</p>")
+        if table.stats:
+            out.append("<h3>Statistics</h3><dl>")
+            for key, value in table.stats.items():
+                out.append(f"<dt>{text(key)}</dt><dd>{text(value)}</dd>")
+            out.append("</dl>")
+        out.append("<h3>Findings</h3>")
+        if table.findings:
+            out.append("<ul>")
+            for finding in table.findings:
+                out.append(f"<li><strong>{text(LABEL[finding.severity])}</strong> "
+                           f"{text(finding.check)}: {text(finding.message)}")
+                if finding.column is not None:
+                    out.append(f"<p>Column: {text(finding.column)}</p>")
+                if finding.metrics:
+                    out.append(f"<pre>{text(json.dumps(finding.metrics, indent=2, default=str))}</pre>")
+                out.append("</li>")
+            out.append("</ul>")
+        else:
+            out.append("<p>No findings.</p>")
+        out.append("</section>")
+    if result.explanation:
+        out += ["<h2>Explanation</h2>", f"<pre>{text(result.explanation)}</pre>"]
+    out += [f"<p>Checked in {result.seconds:.2f}s by pipeverify. "
+            "Verdicts compare data, not job status.</p>", "</main></body></html>"]
     return "\n".join(out) + "\n"
 
 
