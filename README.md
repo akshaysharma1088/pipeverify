@@ -217,7 +217,13 @@ and publishes JUnit reports in GitLab CI.
 | Category values | New codes in low-cardinality text columns | REVIEW |
 
 Columns listed in `expect_change` are reported but never raise the verdict. All thresholds can be
-changed globally or per table; see [`pipeverify/checks.py`](pipeverify/checks.py) for every option.
+changed globally or per table in config, or for one comparison with repeatable `--threshold` options:
+
+```bash
+pipeverify compare before.csv after.csv --threshold sum_shift_block_pct=2 --threshold row_change_block_pct=5
+```
+
+Values must be finite numbers; if a name is repeated, the last value wins. See [`pipeverify/checks.py`](pipeverify/checks.py) for every option.
 
 ## Source checks
 

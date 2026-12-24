@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add repeatable `compare --threshold name=value` overrides with valid-name and numeric validation (#42).
+
 - Read SQLite tables or queries with `sqlite:<file>:<table or query>` and `{sqlite: ..., table|query: ...}` sources, using read-only attachments (#41).
 
 - Add a GitLab CI example that publishes JUnit reports for the retail demo scenarios. (#44)
