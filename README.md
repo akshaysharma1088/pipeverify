@@ -113,10 +113,16 @@ On Windows, if `pipeverify` is "not recognized" after installing, run it as `pyt
 | CSV, Parquet, JSON, Excel (.xlsx) file (CSV and JSON can be `.gz` or `.zst` compressed) | `data/orders.parquet` | `path: data/orders.parquet` |
 | DuckDB table | `duckdb:warehouse.db:gold.orders` | `{duckdb: warehouse.db, table: gold.orders}` |
 | DuckDB query | `"duckdb:warehouse.db:SELECT ..."` | `{duckdb: warehouse.db, query: "SELECT ..."}` |
+| SQLite table | `sqlite:app.db:orders` | `{sqlite: app.db, table: orders}` |
+| SQLite query | `"sqlite:app.db:SELECT ..."` | `{sqlite: app.db, query: "SELECT ..."}` |
 | dbt model (DuckDB or Snowflake target) | `dbt:fct_orders` | `{dbt: fct_orders, target: prod, manifest: prod/manifest.json}` |
 | Snowflake table or query | `snowflake:ANALYTICS.GOLD.ORDERS` | `{snowflake: ANALYTICS.GOLD.ORDERS, where: "order_date >= '2026-10-01'"}` |
 | Any SQLAlchemy database (Postgres, BigQuery, ...) | | `{url: "postgresql://${PGUSER}@host/db", table: gold.orders}` |
 | pandas DataFrame | | Python API |
+
+SQLite files are attached read-only through DuckDB's `sqlite` extension; no SQLAlchemy
+or `sql` extra is needed. DuckDB may download the extension on first use, so install
+it beforehand for offline runs. The source database is not modified.
 
 SQL databases need `pip install "pipeverify[sql]"` plus the driver for your database. Environment
 variables in URLs are expanded, so credentials stay out of the config file.
