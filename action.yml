@@ -36,6 +36,9 @@ outputs:
   json:
     description: "Path to the JSON report"
     value: ${{ steps.run.outputs.json }}
+  junit:
+    description: "Path to the JUnit XML report"
+    value: ${{ steps.run.outputs.junit }}
 runs:
   using: "composite"
   steps:
@@ -70,7 +73,8 @@ runs:
         IN_CONFIG: ${{ inputs.config }}
         IN_EXPLAIN: ${{ inputs.explain }}
       run: |
-        args=(-c "$IN_CONFIG" --fail-on never --json-out "$RUNNER_TEMP/pipeverify-report.json" --markdown-out "$RUNNER_TEMP/pipeverify-report.md")
+        args=(-c "$IN_CONFIG" --fail-on never --json-out "$RUNNER_TEMP/pipeverify-report.json"
+              --markdown-out "$RUNNER_TEMP/pipeverify-report.md" --junit-out "$RUNNER_TEMP/pipeverify-report.xml")
         if [ "$IN_EXPLAIN" = "true" ]; then args+=(--explain); fi
         # a run that cannot start (missing config, no tables) fails the job here instead of passing silently
         pipeverify run "${args[@]}"
@@ -79,6 +83,7 @@ runs:
           echo "verdict=$VERDICT"
           echo "report=$RUNNER_TEMP/pipeverify-report.md"
           echo "json=$RUNNER_TEMP/pipeverify-report.json"
+          echo "junit=$RUNNER_TEMP/pipeverify-report.xml"
         } >> "$GITHUB_OUTPUT"
     - name: Comment on pull request
       if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' }}

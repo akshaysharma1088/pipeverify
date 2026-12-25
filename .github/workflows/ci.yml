@@ -51,6 +51,23 @@ jobs:
         env:
           VERDICT: ${{ steps.flagged.outputs.verdict }}
         run: test "$VERDICT" = "review"
+      - name: The report outputs are usable
+        env:
+          REPORT: ${{ steps.flagged.outputs.report }}
+          JSON: ${{ steps.flagged.outputs.json }}
+          JUNIT: ${{ steps.flagged.outputs.junit }}
+        run: |
+          python - <<'PYTHON'
+          import json
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree as ET
+
+          assert Path(os.environ["REPORT"]).read_text().strip()
+          assert json.loads(Path(os.environ["JSON"]).read_text())["verdict"] == "review"
+          junit = ET.parse(os.environ["JUNIT"]).getroot()
+          assert junit.tag == "testsuites" and int(junit.attrib["tests"]) > 0
+          PYTHON
       - name: The gate fails the job on a harmful change
         id: gate
         continue-on-error: true

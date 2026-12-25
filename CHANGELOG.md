@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose the JUnit XML report as the GitHub Action's `junit` output (#43).
+
 - Add `--html-out PATH` on `compare` and `run` for a self-contained, HTML-escaped report (#46).
 
 - Add repeatable `compare --threshold name=value` overrides with valid-name and numeric validation (#42).
