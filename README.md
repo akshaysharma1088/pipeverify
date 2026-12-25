@@ -292,7 +292,23 @@ jobs:
 ```
 
 The action posts the report as a PR comment and in the job summary, fails the job at the verdict you
-choose, and exposes `verdict`, `report` and `json` as outputs.
+choose, and exposes `verdict`, `report`, `json` and `junit` as outputs. To publish the JUnit
+XML, give the action an ID and upload the report in a later step, even when the verdict blocks.
+Use a release or commit containing the `junit` output.
+
+```yaml
+- name: Verify pipeline
+  id: verify
+  uses: akshaysharma1088/pipeverify@main
+  with:
+    config: pipeverify.yml
+- name: Upload JUnit report
+  if: always() && steps.verify.outputs.junit != ''
+  uses: actions/upload-artifact@v4
+  with:
+    name: pipeverify-junit
+    path: ${{ steps.verify.outputs.junit }}
+```
 
 ## Use it from an AI agent (MCP)
 
