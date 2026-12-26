@@ -106,7 +106,7 @@ def to_html(result: RunResult) -> str:
            f"<h1>pipeverify: {text(LABEL[result.verdict])}</h1>",
            f"<p>{text(_headline(result))}</p>"]
     for table in result.tables:
-        out += ["<section>", f"<h2>{text(table.name)} — {text(LABEL[table.verdict])}</h2>",
+        out += ["<section>", f"<h2>{text(table.name)}: {text(LABEL[table.verdict])}</h2>",
                 "<dl>", f"<dt>Before</dt><dd>{text(table.before)}</dd>",
                 f"<dt>After</dt><dd>{text(table.after)}</dd>", "</dl>"]
         if table.error:

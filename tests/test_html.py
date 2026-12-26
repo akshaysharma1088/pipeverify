@@ -90,5 +90,5 @@ def test_cli_html_composes_with_outputs_and_preserves_exit_code(tmp_path, comman
 
 def test_html_includes_passing_table_without_findings():
     html = to_html(RunResult(tables=[TableResult('unchanged', 'pass', [], {}, 'before', 'after')]))
-    assert 'unchanged — PASS' in html
+    assert 'unchanged: PASS' in html
     assert 'No findings.' in html
