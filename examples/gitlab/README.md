@@ -22,7 +22,20 @@ Tests tab; the XML files are also available as downloadable job artifacts for on
 
 ## Validation
 
-`tests/test_gitlab_example.py` parses this YAML, checks that the report paths match the artifacts,
-and runs the configured CLI command against all five scenarios. The example has not yet run in a
-GitLab project, so there is no pipeline link or GitLab version to report. Before using it, validate
-the file with [GitLab CI Lint](https://docs.gitlab.com/ci/yaml/lint/).
+`tests/test_gitlab_example.py` parses the CI configuration, checks that the report paths match
+the configured artifacts, and runs the CLI command against all five retail scenarios.
+
+The GitLab CI configuration was validated using GitLab CI Lint, which confirmed that the YAML
+syntax is valid.
+
+Local validation was performed using Python 3.12 on Windows:
+- Installed the project with its development dependencies.
+- Generated the retail demo data.
+- Executed all five retail scenarios.
+- Generated and successfully parsed all five JUnit XML reports.
+- Ran `python -m pytest tests/test_gitlab_example.py -v` successfully (1 passed).
+
+A real GitLab pipeline execution and verification of report publication in the Tests tab
+are pending maintainer verification.
+
+Before using the example, validate the configuration with [GitLab CI Lint](https://docs.gitlab.com/ci/yaml/lint/).
